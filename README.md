@@ -58,6 +58,27 @@ genesis `prev_hash` = 64 zeroes. Payload fields: `ts`, `node_id`,
 | MariaDB schema (`schema.sql`) | Erik's hosting database | CODE READY — import via phpMyAdmin |
 | PHP ingest bridge (`ionos/ingest.php`) | Erik's webspace | CODE READY — deploy on hosting |
 | Buffer verifier (`scripts/verify_buffer.py`) | Any Python 3 host | CODE READY — local CLI |
+| Enterprise Telecom Reference (`telecom.html`) | GitHub Pages tab | **ACTIVE** — reference only |
+
+## Enterprise Telecom Reference
+
+[`telecom.html`](telecom.html) (markdown edition:
+[docs/ENTERPRISE-TELECOM.md](docs/ENTERPRISE-TELECOM.md)) is an architectural
+reference companion: core components (PBX/UCaaS, SIP trunking, SBC, CCaaS),
+SBC design (B2BUA, media anchoring, NAT pinholes, header normalization, SIP
+lifecycle, TLS/SRTP, 1+1 failover), phased PBX→UCaaS/CCaaS migration (audit,
+QoS thresholds — including the 30 ms jitter budget this node's observer uses —
+CSR/porting/FOC, PSTN models, E911 Kari's Law + RAY BAUM'S Act), and IVR/ACD
+routing, with a mapping table back to this edge node and its honest simulated
+states.
+
+Corporate context, verified: Waterfield Technologies (a Waterfield Private
+Equity Fund I subsidiary) acquired Altura Communication Solutions in June 2021
+(<https://waterfield.com/waterfield-news/>); Altura now operates under the
+Waterfield Tech brand. **Reference only — no affiliation, partnership,
+sponsorship, or endorsement is claimed**, and terms such as "active-partner
+shared-organic-source injunction" are not documented legal or technical
+frameworks for these companies; no such injunction is presented as real.
 
 ## Quickstart
 
@@ -92,6 +113,8 @@ inspection, are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 | File | Purpose |
 |---|---|
 | `index.html` | Self-contained Pages dashboard (no CDN, no external calls) |
+| `telecom.html` | Enterprise Telecom Reference page (no CDN; source link only) |
+| `docs/ENTERPRISE-TELECOM.md` | Markdown edition of the telecom reference + sources |
 | `oc_core.py` | Pure-stdlib core: hashing, failover decision, ledger, JSONL |
 | `oc_edge_node.py` | FastAPI wrapper: lifespan worker, `/health`, `/verify`, dual-write |
 | `schema.sql` | `oc_telecom_audit` table (MariaDB 11.8) |
