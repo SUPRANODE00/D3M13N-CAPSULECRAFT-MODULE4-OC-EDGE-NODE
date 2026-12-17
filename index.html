@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 4 Capstone — Observer/Controller Edge Node (SIMULATED)</title>
+<meta name="description" content="Interactive SIMULATED Observer/Controller dashboard: jitter simulation, threshold failover, SHA-256 hash-chained ledger. By Erik Ivan Rivera, DBA D3M13N CAPSULECRAFT.">
+<style>
+  :root{
+    --bg:#07060d; --panel:#100d1d; --panel2:#161126; --line:#2b2145;
+    --text:#ece7f7; --muted:#a79cc4; --violet:#8b5cf6; --emerald:#10d9a3;
+    --gold:#e8c15a; --red:#ff5d73; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1100px 520px at 50% -10%,#241647 0%,var(--bg) 60%);
+       color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+  header,main,footer{max-width:1080px;margin:0 auto;padding:0 18px}
+  header{padding-top:34px;text-align:center}
+  .sigil{font-size:2rem;color:var(--gold)}
+  h1{margin:.2em 0 .1em;font-size:clamp(1.5rem,4vw,2.3rem);letter-spacing:.02em}
+  .attrib{color:var(--muted);margin:0}
+  .attrib strong{color:var(--gold);font-weight:600}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 4px}
+  .badge{font-family:var(--mono);font-size:.78rem;padding:4px 10px;border:1px solid var(--line);
+         border-radius:999px;background:var(--panel)}
+  .badge.sim{color:var(--gold);border-color:#5a4a1e}
+  .badge.off{color:var(--emerald);border-color:#14532d}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+          padding:18px;margin:18px 0}
+  h2{margin:0 0 6px;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;color:var(--violet)}
+  .note{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  button{font:inherit;font-weight:600;cursor:pointer;border-radius:10px;padding:9px 16px;
+         border:1px solid var(--violet);background:var(--violet);color:#fff}
+  button.secondary{background:transparent;color:var(--text);border-color:var(--line)}
+  button:hover{filter:brightness(1.12)}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  label{font-size:.9rem;color:var(--muted)}
+  input[type=range]{accent-color:var(--violet);vertical-align:middle}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h3{margin:0 0 4px;font-size:.98rem}
+  .card p{margin:0;color:var(--muted);font-size:.87rem}
+  .state{font-family:var(--mono);font-size:.72rem;font-weight:700;letter-spacing:.05em;
+         padding:2px 8px;border-radius:999px;display:inline-block;margin-bottom:8px}
+  .state.active{color:#06251b;background:var(--emerald)}
+  .state.ready{color:#2a1e02;background:var(--gold)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .stat .v{font-family:var(--mono);font-size:1.25rem;font-weight:700}
+  .stat .k{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.07em}
+  .route-primary{color:var(--emerald)} .route-failover{color:var(--red)}
+  canvas{width:100%;height:220px;display:block;background:#0a0817;border:1px solid var(--line);border-radius:12px}
+  pre{background:#0a0817;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;
+      font-family:var(--mono);font-size:.82rem;margin:0}
+  .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:.78rem;min-width:720px}
+  th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:.7rem}
+  .act-fail{color:var(--red);font-weight:700}.act-restore{color:var(--emerald);font-weight:700}
+  .act-steady{color:var(--muted)}
+  #verifyResult{font-family:var(--mono);font-size:.88rem}
+  .ok{color:var(--emerald)} .bad{color:var(--red)}
+  footer{padding:8px 18px 36px;text-align:center;color:var(--muted);font-size:.87rem}
+  code{font-family:var(--mono);color:var(--gold)}
+</style>
+</head>
+<body>
+<header>
+  <div class="sigil" aria-hidden="true">𖤐</div>
+  <h1>Module 4 Capstone — Observer/Controller Edge Node</h1>
+  <p class="attrib">By <strong>Erik Ivan Rivera</strong>, DBA <strong>D3M13N 𖤐 CAPSULECRAFT</strong></p>
+  <div class="badges">
+    <span class="badge sim">JITTER: SIMULATED — not a live radio/SIP/RTP measurement</span>
+    <span class="badge off">external_actions_enabled = false</span>
+    <span class="badge">node: EDGE-NODE-01</span>
+    <span class="badge">carrier: carrier-5g</span>
+  </div>
+</header>
+
+<main>
+  <section aria-labelledby="h-control">
+    <h2 id="h-control">Observer/Controller Loop — Live in Browser (Simulated)</h2>
+    <p class="note">Each tick draws simulated jitter (8–46&nbsp;ms). Above the threshold on
+      <code>primary-sbc-01</code> the controller fails over to <code>failover-sbc-02</code>
+      (<code>SELF_HEAL_FAILOVER</code>); back at or under it, it restores
+      (<code>SELF_HEAL_RESTORE</code>); otherwise <code>STEADY_STATE</code>.
+      Every event is appended to a SHA-256 hash-chained ledger, exactly as
+      <code>oc_core.py</code> does on the edge device. Nothing leaves this tab.</p>
+    <div class="controls">
+      <button id="toggleBtn" type="button">▶ Start loop</button>
+      <button id="stepBtn" type="button" class="secondary">Step once</button>
+      <button id="clearBtn" type="button" class="secondary">Clear ledger</button>
+      <label for="threshold">Threshold <strong id="thresholdVal">30</strong> ms</label>
+      <input id="threshold" type="range" min="10" max="60" step="1" value="30">
+    </div>
+  </section>
+
+  <section aria-labelledby="h-status">
+    <h2 id="h-status">Status</h2>
+    <div class="stats">
+      <div class="stat"><div class="v" id="statRoute">primary-sbc-01</div><div class="k">Active route</div></div>
+      <div class="stat"><div class="v" id="statJitter">—</div><div class="k">Last jitter (simulated)</div></div>
+      <div class="stat"><div class="v" id="statAction">—</div><div class="k">Last action</div></div>
+      <div class="stat"><div class="v" id="statEvents">0</div><div class="k">Ledger events</div></div>
+      <div class="stat"><div class="v" id="statFailovers">0</div><div class="k">Failovers / restores</div></div>
+    </div>
+    <p class="note" style="margin-top:14px">Simulated jitter history (gold dashed line = threshold):</p>
+    <canvas id="chart" width="1000" height="220" role="img"
+      aria-label="Line chart of simulated jitter over time with threshold line"></canvas>
+  </section>
+
+  <section aria-labelledby="h-health">
+    <h2 id="h-health">/health-Style Status Panel</h2>
+    <p class="note">Mirrors the JSON shape of <code>GET /health</code> on the Termux FastAPI
+      service. On this page it is computed in-tab from the simulated loop — no server is contacted.</p>
+    <pre id="healthPanel">{}</pre>
+  </section>
+
+  <section aria-labelledby="h-ledger">
+    <h2 id="h-ledger">SHA-256 Hash-Chained Ledger</h2>
+    <p class="note">Each row's <code>row_hash</code> is SHA-256 over
+      <code>prev_hash | canonical-JSON(payload)</code> via <code>crypto.subtle</code> —
+      the identical construction to <code>oc_core.compute_hash</code>, so an exported
+      buffer verifies with <code>python3 scripts/verify_buffer.py</code>. Latest 30 rows shown.</p>
+    <div class="controls" style="margin-bottom:12px">
+      <button id="verifyBtn" type="button">Verify chain</button>
+      <button id="exportBtn" type="button" class="secondary">Export JSONL</button>
+      <span id="verifyResult" role="status"></span>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Time (UTC)</th><th>Route</th><th>Jitter ms (sim)</th>
+          <th>Action</th><th>row_hash</th><th>prev_hash</th>
+        </tr></thead>
+        <tbody id="ledgerBody">
+          <tr><td colspan="7">No events yet — start the loop or step once.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-services">
+    <h2 id="h-services">Services — Honest States</h2>
+    <p class="note">GitHub Pages serves static files only: the browser services below run here,
+      simulated. The edge/database services are code-ready in this repository and run on
+      Erik's own Termux device and hosting — they are <strong>not</strong> live on this page,
+      and no live database is claimed.</p>
+    <div class="grid">
+      <div class="card"><span class="state active">ACTIVE — SIMULATED</span>
+        <h3>Browser Observer</h3><p>Simulated jitter loop in this tab (start/stop/step above).</p></div>
+      <div class="card"><span class="state active">ACTIVE — SIMULATED</span>
+        <h3>Hash Ledger</h3><p>SHA-256 chained events via crypto.subtle, verifiable in-page.</p></div>
+      <div class="card"><span class="state active">ACTIVE — SIMULATED</span>
+        <h3>Failover Controller</h3><p>Threshold decisions primary-sbc-01 ↔ failover-sbc-02. Reroutes nothing real.</p></div>
+      <div class="card"><span class="state active">ACTIVE — SIMULATED</span>
+        <h3>JSONL Export</h3><p>Download the chained buffer; verify offline with scripts/verify_buffer.py.</p></div>
+      <div class="card"><span class="state ready">CODE READY — DEPLOY ON TERMUX</span>
+        <h3>Termux FastAPI Service</h3><p><code>oc_edge_node.py</code> + <code>oc_core.py</code>: /health, /verify, JSONL dual-write. Runs on Erik's device, not here.</p></div>
+      <div class="card"><span class="state ready">CODE READY — DEPLOY ON HOSTING</span>
+        <h3>MariaDB Schema</h3><p><code>schema.sql</code> (oc_telecom_audit). Import via phpMyAdmin into Erik's own database.</p></div>
+      <div class="card"><span class="state ready">CODE READY — DEPLOY ON HOSTING</span>
+        <h3>PHP Ingest Bridge</h3><p><code>ionos/ingest.php</code>: bearer-token HTTPS ingest beside the database, for when port 3306 is blocked.</p></div>
+      <div class="card"><span class="state ready">CODE READY — LOCAL CLI</span>
+        <h3>Buffer Verifier</h3><p><code>scripts/verify_buffer.py</code>: stdlib chain verifier + tamper detection.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Erik Ivan Rivera, DBA D3M13N 𖤐 CAPSULECRAFT · Module 4 Capstone ·
+     Simulated demonstration — external_actions_enabled = false ·
+     No credentials, device identifiers, or live database connections on this page.</p>
+</footer>
+
+<script>
+"use strict";
+const NODE_ID = "EDGE-NODE-01";
+const CARRIER = "carrier-5g";
+const PRIMARY = "primary-sbc-01";
+const FAILOVER = "failover-sbc-02";
+const GENESIS = "0".repeat(64);
+const TICK_MS = 1000;
+
+let entries = [];
+let activeRoute = PRIMARY;
+let lastHash = GENESIS;
+let failovers = 0, restores = 0;
+let timer = null;
+let tickInFlight = false; // serialize async hashing so the chain never races
+
+const $ = (id) => document.getElementById(id);
+const threshold = () => Number($("threshold").value);
+
+function canonicalJson(p) {
+  // Byte-identical to Python json.dumps(payload, sort_keys=True):
+  // sorted keys, ", " and ": " separators. Jitter is rendered with
+  // String() so it matches the exported JSONL value Python re-reads.
+  return '{"action": ' + JSON.stringify(p.action)
+       + ', "carrier": ' + JSON.stringify(p.carrier)
+       + ', "jitter_ms": ' + String(p.jitter_ms)
+       + ', "node_id": ' + JSON.stringify(p.node_id)
+       + ', "route": ' + JSON.stringify(p.route)
+       + ', "ts": ' + JSON.stringify(p.ts) + '}';
+}
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function decide(jitter, limit, route) {
+  if (jitter > limit && route === PRIMARY) return [FAILOVER, "SELF_HEAL_FAILOVER"];
+  if (jitter <= limit && route === FAILOVER) return [PRIMARY, "SELF_HEAL_RESTORE"];
+  return [route, "STEADY_STATE"];
+}
+
+async function tick() {
+  if (tickInFlight) return;
+  tickInFlight = true;
+  try {
+    const jitter = Math.round((8 + Math.random() * 38) * 100) / 100; // SIMULATED
+    const [route, action] = decide(jitter, threshold(), activeRoute);
+    const payload = {
+      ts: new Date().toISOString(), node_id: NODE_ID, carrier: CARRIER,
+      route, jitter_ms: jitter, action
+    };
+    const rowHash = await sha256Hex(lastHash + "|" + canonicalJson(payload));
+    const entry = { prev_hash: lastHash, row_hash: rowHash, ...payload };
+    entries.push(entry);
+    lastHash = rowHash;
+    activeRoute = route;
+    if (action === "SELF_HEAL_FAILOVER") failovers++;
+    if (action === "SELF_HEAL_RESTORE") restores++;
+    render(entry);
+  } finally {
+    tickInFlight = false;
+  }
+}
+
+function render(last) {
+  $("statRoute").textContent = activeRoute;
+  $("statRoute").className = "v " + (activeRoute === PRIMARY ? "route-primary" : "route-failover");
+  $("statJitter").textContent = last ? last.jitter_ms.toFixed(2) + " ms" : "—";
+  $("statAction").textContent = last ? last.action : "—";
+  $("statEvents").textContent = String(entries.length);
+  $("statFailovers").textContent = failovers + " / " + restores;
+
+  $("healthPanel").textContent = JSON.stringify({
+    status: "online (in-tab simulation)",
+    service: "oc-edge-node-dashboard",
+    node_id: NODE_ID,
+    carrier: CARRIER,
+    jitter_source: "SIMULATED",
+    threshold_ms: threshold(),
+    active_route: activeRoute,
+    last_jitter_ms: last ? last.jitter_ms : null,
+    last_action: last ? last.action : null,
+    events_recorded: entries.length,
+    last_hash: lastHash,
+    db_enabled: false,
+    db_connected: false,
+    ingest_bridge_enabled: false,
+    external_actions_enabled: false
+  }, null, 2);
+
+  const body = $("ledgerBody");
+  if (!entries.length) {
+    body.innerHTML = '<tr><td colspan="7">No events yet — start the loop or step once.</td></tr>';
+  } else {
+    body.innerHTML = entries.slice(-30).map((e, i) => {
+      const n = entries.length - Math.min(30, entries.length) + i + 1;
+      const cls = e.action === "SELF_HEAL_FAILOVER" ? "act-fail"
+                : e.action === "SELF_HEAL_RESTORE" ? "act-restore" : "act-steady";
+      return "<tr><td>" + n + "</td><td>" + e.ts + "</td><td>" + e.route + "</td><td>"
+        + e.jitter_ms.toFixed(2) + '</td><td class="' + cls + '">' + e.action + "</td><td>"
+        + e.row_hash.slice(0, 16) + "…</td><td>" + e.prev_hash.slice(0, 16) + "…</td></tr>";
+    }).reverse().join("");
+  }
+  drawChart();
+}
+
+function drawChart() {
+  const canvas = $("chart"), ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, pad = 34;
+  ctx.clearRect(0, 0, W, H);
+  const maxY = 55, y = (v) => H - pad - (v / maxY) * (H - pad * 1.6);
+  ctx.strokeStyle = "#2b2145"; ctx.fillStyle = "#a79cc4"; ctx.font = "12px monospace";
+  [0, 15, 30, 45].forEach(v => {
+    ctx.beginPath(); ctx.moveTo(pad, y(v)); ctx.lineTo(W - 8, y(v)); ctx.stroke();
+    ctx.fillText(String(v), 6, y(v) + 4);
+  });
+  // threshold
+  ctx.strokeStyle = "#e8c15a"; ctx.setLineDash([6, 5]);
+  ctx.beginPath(); ctx.moveTo(pad, y(threshold())); ctx.lineTo(W - 8, y(threshold())); ctx.stroke();
+  ctx.setLineDash([]);
+  const data = entries.slice(-60);
+  if (data.length < 2) {
+    ctx.fillStyle = "#a79cc4";
+    ctx.fillText("Start the loop to plot simulated jitter.", pad + 12, H / 2);
+    return;
+  }
+  const x = (i) => pad + (i / 59) * (W - pad - 14);
+  ctx.strokeStyle = "#8b5cf6"; ctx.lineWidth = 2; ctx.beginPath();
+  data.forEach((e, i) => i === 0 ? ctx.moveTo(x(i), y(e.jitter_ms)) : ctx.lineTo(x(i), y(e.jitter_ms)));
+  ctx.stroke(); ctx.lineWidth = 1;
+  data.forEach((e, i) => {
+    ctx.fillStyle = e.route === FAILOVER ? "#ff5d73" : "#10d9a3";
+    ctx.beginPath(); ctx.arc(x(i), y(e.jitter_ms), 3, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+async function verifyChain() {
+  const out = $("verifyResult");
+  if (!entries.length) { out.textContent = "Ledger is empty — nothing to verify."; out.className = ""; return; }
+  let expectedPrev = GENESIS;
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (e.prev_hash !== expectedPrev) {
+      out.textContent = "✗ Chain broken at entry " + (i + 1) + " (prev_hash mismatch)";
+      out.className = "bad"; return;
+    }
+    const recomputed = await sha256Hex(e.prev_hash + "|" + canonicalJson(e));
+    if (recomputed !== e.row_hash) {
+      out.textContent = "✗ Tamper/corruption at entry " + (i + 1) + " (row_hash mismatch)";
+      out.className = "bad"; return;
+    }
+    expectedPrev = e.row_hash;
+  }
+  out.textContent = "✓ Chain valid — " + entries.length + " entries verified";
+  out.className = "ok";
+}
+
+function exportJsonl() {
+  if (!entries.length) { $("verifyResult").textContent = "Ledger is empty — nothing to export."; return; }
+  const text = entries.map(e => JSON.stringify(e)).join("\n") + "\n";
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = "offline_audit_buffer.jsonl"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+$("toggleBtn").addEventListener("click", () => {
+  if (timer) {
+    clearInterval(timer); timer = null;
+    $("toggleBtn").textContent = "▶ Start loop";
+  } else {
+    tick();
+    timer = setInterval(tick, TICK_MS);
+    $("toggleBtn").textContent = "⏸ Stop loop";
+  }
+});
+$("stepBtn").addEventListener("click", tick);
+$("clearBtn").addEventListener("click", () => {
+  entries = []; activeRoute = PRIMARY; lastHash = GENESIS; failovers = 0; restores = 0;
+  $("verifyResult").textContent = "";
+  render(null);
+});
+$("threshold").addEventListener("input", () => {
+  $("thresholdVal").textContent = $("threshold").value;
+  drawChart();
+});
+$("verifyBtn").addEventListener("click", verifyChain);
+$("exportBtn").addEventListener("click", exportJsonl);
+render(null);
+</script>
+</body>
+</html>

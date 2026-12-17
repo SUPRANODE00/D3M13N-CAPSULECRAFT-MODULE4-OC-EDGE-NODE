@@ -1,0 +1,16 @@
+# Secrets and local runtime state — never commit these.
+.env
+*.env
+!.env.example
+oc_config.php
+config.php
+
+# Local audit buffers (may contain operational history).
+offline_audit_buffer.jsonl
+*.jsonl
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
